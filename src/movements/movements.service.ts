@@ -195,24 +195,21 @@ export class MovementsService {
         severity: IssueSeverity.HIGH,
         data: { amount: absDiscrepancy },
       });
-
-      // Ajouter les anomalies structurelles déjà détectées
-      issues.push(...structuralIssues);
-
-      // MEDIUM: Détection de même montant dans la période
-      this.detectDuplicateAmounts(movements, issues);
     } else if (type === DiscrepancyType.SHORTAGE) {
       issues.push({
         code: DiscrepancyErrorCode.SHORTAGE,
         severity: IssueSeverity.HIGH,
         data: { amount: absDiscrepancy },
       });
+    }
 
-      // Ajouter les anomalies structurelles même en cas de shortage
-      issues.push(...structuralIssues);
-    } else {
-      // type === null : pas d'écart de balance, uniquement des anomalies structurelles
-      issues.push(...structuralIssues);
+    // Ajouter les anomalies structurelles (HIGH)
+    issues.push(...structuralIssues);
+
+    // MEDIUM: Détection de montants et labels dupliqués (seulement si écart de balance)
+    if (type !== null) {
+      this.detectDuplicateAmounts(movements, issues);
+      this.detectDuplicateLabels(movements, issues);
     }
 
     return issues;
@@ -295,6 +292,33 @@ export class MovementsService {
           data: {
             count: mvmts.length,
             amount,
+            movementIds: mvmts.map((m) => m.id),
+          },
+        });
+      }
+    });
+  }
+
+  private detectDuplicateLabels(
+    movements: Movement[],
+    issues: ValidationIssue[],
+  ): void {
+    const labelCounts = new Map<string, Movement[]>();
+
+    movements.forEach((m) => {
+      const group = labelCounts.get(m.label) ?? [];
+      group.push(m);
+      labelCounts.set(m.label, group);
+    });
+
+    labelCounts.forEach((mvmts, label) => {
+      if (mvmts.length > 1) {
+        issues.push({
+          code: DiscrepancyErrorCode.DUPLICATE_LABEL_DETECTED,
+          severity: IssueSeverity.MEDIUM,
+          data: {
+            count: mvmts.length,
+            label,
             movementIds: mvmts.map((m) => m.id),
           },
         });

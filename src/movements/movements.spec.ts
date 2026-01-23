@@ -37,10 +37,8 @@ describe('MovementsController (e2e)', () => {
   });
 
   describe('POST /movements/validation', () => {
-    // ==================== CAS DE SUCCÈS ====================
-
-    describe('Cas de succès (200)', () => {
-      it('Cas 1: Validation acceptée - cas basique', () => {
+    describe('Successful validation', () => {
+      it('should accept valid movements across multiple periods', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
@@ -77,7 +75,7 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 2: Avec initialState', () => {
+      it('should accept with initialState instead of two checkpoints', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
@@ -97,7 +95,7 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 14: Mouvements non couverts (avant/après les checkpoints)', () => {
+      it('should report uncovered movements before and after checkpoints', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
@@ -105,14 +103,14 @@ describe('MovementsController (e2e)', () => {
               {
                 id: 1,
                 date: '2023-12-15',
-                label: 'Avant période',
+                label: 'Before period',
                 amount: 100,
               },
-              { id: 2, date: '2024-01-15', label: 'Dans période', amount: 500 },
+              { id: 2, date: '2024-01-15', label: 'In period', amount: 500 },
               {
                 id: 3,
                 date: '2024-03-15',
-                label: 'Après période',
+                label: 'After period',
                 amount: 200,
               },
             ],
@@ -136,7 +134,7 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 20: Tolérance des arrondis flottants', () => {
+      it('should tolerate floating point rounding errors', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
@@ -157,12 +155,12 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 22: Mouvement exactement sur la date du checkpoint de fin', () => {
+      it('should include movement on end checkpoint date', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-02-01', label: 'Vente exacte', amount: 500 },
+              { id: 1, date: '2024-02-01', label: 'Exact sale', amount: 500 },
             ],
             balances: [
               { date: '2024-01-01', balance: 1000 },
@@ -176,12 +174,12 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 26: Montants négatifs (dépenses)', () => {
+      it('should accept negative amounts (expenses)', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-01-15', label: 'Dépense', amount: -500 },
+              { id: 1, date: '2024-01-15', label: 'Expense', amount: -500 },
             ],
             balances: [
               { date: '2024-01-01', balance: 1000 },
@@ -195,7 +193,7 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 27: Balance négative (découvert bancaire)', () => {
+      it('should accept negative balance (overdraft)', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
@@ -203,7 +201,7 @@ describe('MovementsController (e2e)', () => {
               {
                 id: 1,
                 date: '2024-01-15',
-                label: 'Grosse dépense',
+                label: 'Large expense',
                 amount: -1500,
               },
             ],
@@ -219,12 +217,17 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 28: Période sans aucun mouvement (solde identique)', () => {
+      it('should accept period without movements if balance is unchanged', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-03-15', label: 'Hors période', amount: 100 },
+              {
+                id: 1,
+                date: '2024-03-15',
+                label: 'Out of period',
+                amount: 100,
+              },
             ],
             balances: [
               { date: '2024-01-01', balance: 1000 },
@@ -242,7 +245,7 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 30: Très grands montants', () => {
+      it('should accept very large amounts', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
@@ -250,7 +253,7 @@ describe('MovementsController (e2e)', () => {
               {
                 id: 1,
                 date: '2024-01-15',
-                label: 'Gros virement',
+                label: 'Large transfer',
                 amount: 999999999.99,
               },
             ],
@@ -266,7 +269,7 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 31: Très petits montants (centimes)', () => {
+      it('should accept very small amounts (cents)', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
@@ -274,7 +277,7 @@ describe('MovementsController (e2e)', () => {
               {
                 id: 1,
                 date: '2024-01-15',
-                label: 'Micro paiement',
+                label: 'Micro payment',
                 amount: 0.01,
               },
             ],
@@ -290,12 +293,12 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 32: Checkpoints dans le désordre', () => {
+      it('should automatically sort unordered checkpoints', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-01-15', label: 'Vente', amount: 500 },
+              { id: 1, date: '2024-01-15', label: 'Sale', amount: 500 },
             ],
             balances: [
               { date: '2024-02-01', balance: 1500 },
@@ -309,13 +312,13 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 33: Mouvements dans le désordre', () => {
+      it('should automatically sort unordered movements', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 2, date: '2024-01-20', label: 'Vente B', amount: 200 },
-              { id: 1, date: '2024-01-15', label: 'Vente A', amount: 300 },
+              { id: 2, date: '2024-01-20', label: 'Sale B', amount: 200 },
+              { id: 1, date: '2024-01-15', label: 'Sale A', amount: 300 },
             ],
             balances: [
               { date: '2024-01-01', balance: 1000 },
@@ -329,7 +332,7 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 35: Beaucoup de mouvements dans une période (stress test)', () => {
+      it('should handle many movements in a period', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
@@ -358,15 +361,13 @@ describe('MovementsController (e2e)', () => {
       });
     });
 
-    // ==================== DONNÉES INSUFFISANTES/INVALIDES (400) ====================
-
-    describe('Données insuffisantes ou invalides (400)', () => {
-      it('Cas 3: Un seul checkpoint sans initialState', () => {
+    describe('Insufficient data', () => {
+      it('should reject with only one checkpoint and no initialState', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-01-15', label: 'Vente', amount: 500 },
+              { id: 1, date: '2024-01-15', label: 'Sale', amount: 500 },
             ],
             balances: [{ date: '2024-02-01', balance: 1500 }],
           })
@@ -381,12 +382,12 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 4: initialState après checkpoint', () => {
+      it('should reject if initialState is after first checkpoint', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-01-15', label: 'Vente', amount: 500 },
+              { id: 1, date: '2024-01-15', label: 'Sale', amount: 500 },
             ],
             balances: [{ date: '2024-01-01', balance: 1000 }],
             initialState: {
@@ -405,12 +406,12 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 34: initialState avec même date que checkpoint', () => {
+      it('should reject if initialState has same date as a checkpoint', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-01-15', label: 'Vente', amount: 500 },
+              { id: 1, date: '2024-01-15', label: 'Sale', amount: 500 },
             ],
             balances: [{ date: '2024-01-01', balance: 1000 }],
             initialState: {
@@ -430,10 +431,8 @@ describe('MovementsController (e2e)', () => {
       });
     });
 
-    // ==================== VALIDATION DTO (400) ====================
-
-    describe('Validation DTO (400)', () => {
-      it('Cas 10: Mouvement vide', () => {
+    describe('DTO validation', () => {
+      it('should reject empty movements array', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
@@ -443,7 +442,7 @@ describe('MovementsController (e2e)', () => {
           .expect(400);
       });
 
-      it('Cas 11: Montant zéro', () => {
+      it('should reject zero amount', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
@@ -458,7 +457,7 @@ describe('MovementsController (e2e)', () => {
           .expect(400);
       });
 
-      it('Cas 12: Label vide (espaces)', () => {
+      it('should reject empty or whitespace-only label', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
@@ -473,12 +472,12 @@ describe('MovementsController (e2e)', () => {
           .expect(400);
       });
 
-      it('Cas 13: Propriété non autorisée (forbidNonWhitelisted)', () => {
+      it('should reject non-whitelisted property', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-01-15', label: 'Vente', amount: 500 },
+              { id: 1, date: '2024-01-15', label: 'Sale', amount: 500 },
             ],
             balances: [
               { date: '2024-01-01', balance: 1000 },
@@ -489,7 +488,7 @@ describe('MovementsController (e2e)', () => {
           .expect(400);
       });
 
-      it('Cas 24: ID invalide (< 1)', () => {
+      it('should reject ID less than 1', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
@@ -504,7 +503,7 @@ describe('MovementsController (e2e)', () => {
           .expect(400);
       });
 
-      it('Cas 25: Date invalide', () => {
+      it('should reject invalid date', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
@@ -519,7 +518,7 @@ describe('MovementsController (e2e)', () => {
           .expect(400);
       });
 
-      it('Cas 39: Checkpoint sans balance', () => {
+      it('should reject checkpoint without balance', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
@@ -534,7 +533,7 @@ describe('MovementsController (e2e)', () => {
           .expect(400);
       });
 
-      it('Cas 40: Mouvement sans champ requis (label manquant)', () => {
+      it('should reject movement without label', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
@@ -548,16 +547,14 @@ describe('MovementsController (e2e)', () => {
       });
     });
 
-    // ==================== ÉCARTS DE BALANCE (422) ====================
-
-    describe('Écarts de balance (422)', () => {
-      it('Cas 5: EXCESS détecté', () => {
+    describe('Balance discrepancies', () => {
+      it('should detect excess (too many movements)', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-01-15', label: 'Vente', amount: 500 },
-              { id: 2, date: '2024-01-20', label: 'Vente extra', amount: 100 },
+              { id: 1, date: '2024-01-15', label: 'Sale', amount: 500 },
+              { id: 2, date: '2024-01-20', label: 'Extra sale', amount: 100 },
             ],
             balances: [
               { date: '2024-01-01', balance: 1000 },
@@ -579,12 +576,12 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 6: SHORTAGE détecté', () => {
+      it('should detect shortage (insufficient movements)', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-01-15', label: 'Vente', amount: 300 },
+              { id: 1, date: '2024-01-15', label: 'Sale', amount: 300 },
             ],
             balances: [
               { date: '2024-01-01', balance: 1000 },
@@ -606,12 +603,17 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 29: Période sans mouvement mais avec écart de balance', () => {
+      it('should detect shortage when no movements in period with balance change', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-03-15', label: 'Hors période', amount: 100 },
+              {
+                id: 1,
+                date: '2024-03-15',
+                label: 'Out of period',
+                amount: 100,
+              },
             ],
             balances: [
               { date: '2024-01-01', balance: 1000 },
@@ -634,16 +636,14 @@ describe('MovementsController (e2e)', () => {
       });
     });
 
-    // ==================== ANOMALIES STRUCTURELLES (422) ====================
-
-    describe('Anomalies structurelles (422)', () => {
-      it('Cas 7: IDs dupliqués', () => {
+    describe('HIGH structural anomalies', () => {
+      it('should detect duplicate IDs', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-01-15', label: 'Vente A', amount: 250 },
-              { id: 1, date: '2024-01-20', label: 'Vente B', amount: 250 },
+              { id: 1, date: '2024-01-15', label: 'Sale A', amount: 250 },
+              { id: 1, date: '2024-01-20', label: 'Sale B', amount: 250 },
             ],
             balances: [
               { date: '2024-01-01', balance: 1000 },
@@ -666,13 +666,13 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 8: Mouvements exactement dupliqués (même date, montant, label)', () => {
+      it('should detect exact duplicate movements (same date, amount, label)', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-01-15', label: 'Vente', amount: 500 },
-              { id: 2, date: '2024-01-15', label: 'Vente', amount: 500 },
+              { id: 1, date: '2024-01-15', label: 'Sale', amount: 500 },
+              { id: 2, date: '2024-01-15', label: 'Sale', amount: 500 },
             ],
             balances: [
               { date: '2024-01-01', balance: 1000 },
@@ -695,46 +695,13 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 9: Montants identiques avec EXCESS', () => {
+      it('should detect duplicate IDs even when balance is correct', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-01-15', label: 'Vente A', amount: 300 },
-              { id: 2, date: '2024-01-20', label: 'Vente B', amount: 300 },
-            ],
-            balances: [
-              { date: '2024-01-01', balance: 1000 },
-              { date: '2024-02-01', balance: 1500 },
-            ],
-          })
-          .expect(422)
-          .expect((res) => {
-            expect((res.body as ValidationFailureResponse).message).toBe(
-              'Validation failed',
-            );
-            expect(
-              (res.body as ValidationFailureResponse).reasons[0]
-                .discrepancyType,
-            ).toBe('EXCESS');
-            const issues = (res.body as ValidationFailureResponse).reasons[0]
-              .issues;
-            expect(
-              issues.some(
-                (i: ValidationIssue) =>
-                  i.code === DiscrepancyErrorCode.DUPLICATE_AMOUNT_DETECTED,
-              ),
-            ).toBe(true);
-          });
-      });
-
-      it('Cas 15: Anomalies structurelles SANS écart de balance (IDs dupliqués)', () => {
-        return request(app.getHttpServer())
-          .post('/movements/validation')
-          .send({
-            movements: [
-              { id: 1, date: '2024-01-15', label: 'Vente A', amount: 300 },
-              { id: 1, date: '2024-01-20', label: 'Vente B', amount: 200 },
+              { id: 1, date: '2024-01-15', label: 'Sale A', amount: 300 },
+              { id: 1, date: '2024-01-20', label: 'Sale B', amount: 200 },
             ],
             balances: [
               { date: '2024-01-01', balance: 1000 },
@@ -764,13 +731,13 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 16: Mouvements exacts dupliqués SANS écart', () => {
+      it('should detect duplicate movements even when balance is correct', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-01-15', label: 'Vente', amount: 250 },
-              { id: 2, date: '2024-01-15', label: 'Vente', amount: 250 },
+              { id: 1, date: '2024-01-15', label: 'Sale', amount: 250 },
+              { id: 2, date: '2024-01-15', label: 'Sale', amount: 250 },
             ],
             balances: [
               { date: '2024-01-01', balance: 1000 },
@@ -797,13 +764,13 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 19: SHORTAGE avec anomalies structurelles', () => {
+      it('should detect duplicate IDs alongside shortage', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-01-15', label: 'Vente', amount: 200 },
-              { id: 1, date: '2024-01-20', label: 'Autre', amount: 100 },
+              { id: 1, date: '2024-01-15', label: 'Sale', amount: 200 },
+              { id: 1, date: '2024-01-20', label: 'Other', amount: 100 },
             ],
             balances: [
               { date: '2024-01-01', balance: 1000 },
@@ -835,14 +802,49 @@ describe('MovementsController (e2e)', () => {
             ).toBe(true);
           });
       });
+    });
 
-      it("Cas 21: DUPLICATE_AMOUNT_DETECTED uniquement en cas d'EXCESS (pas en SHORTAGE)", () => {
+    describe('MEDIUM structural anomalies', () => {
+      it('should detect duplicate amounts on excess', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-01-15', label: 'Vente A', amount: 100 },
-              { id: 2, date: '2024-01-20', label: 'Vente B', amount: 100 },
+              { id: 1, date: '2024-01-15', label: 'Sale A', amount: 300 },
+              { id: 2, date: '2024-01-20', label: 'Sale B', amount: 300 },
+            ],
+            balances: [
+              { date: '2024-01-01', balance: 1000 },
+              { date: '2024-02-01', balance: 1500 },
+            ],
+          })
+          .expect(422)
+          .expect((res) => {
+            expect((res.body as ValidationFailureResponse).message).toBe(
+              'Validation failed',
+            );
+            expect(
+              (res.body as ValidationFailureResponse).reasons[0]
+                .discrepancyType,
+            ).toBe('EXCESS');
+            const issues = (res.body as ValidationFailureResponse).reasons[0]
+              .issues;
+            expect(
+              issues.some(
+                (i: ValidationIssue) =>
+                  i.code === DiscrepancyErrorCode.DUPLICATE_AMOUNT_DETECTED,
+              ),
+            ).toBe(true);
+          });
+      });
+
+      it('should detect duplicate amounts on shortage', () => {
+        return request(app.getHttpServer())
+          .post('/movements/validation')
+          .send({
+            movements: [
+              { id: 1, date: '2024-01-15', label: 'Sale A', amount: 100 },
+              { id: 2, date: '2024-01-20', label: 'Sale B', amount: 100 },
             ],
             balances: [
               { date: '2024-01-01', balance: 1000 },
@@ -865,11 +867,97 @@ describe('MovementsController (e2e)', () => {
                 (i: ValidationIssue) =>
                   i.code === DiscrepancyErrorCode.DUPLICATE_AMOUNT_DETECTED,
               ),
-            ).toBe(false);
+            ).toBe(true);
           });
       });
 
-      it('Cas 36: Plusieurs groupes de DUPLICATE_AMOUNT_DETECTED', () => {
+      it('should detect duplicate labels on excess', () => {
+        return request(app.getHttpServer())
+          .post('/movements/validation')
+          .send({
+            movements: [
+              {
+                id: 1,
+                date: '2024-01-15',
+                label: 'Client transfer',
+                amount: 300,
+              },
+              {
+                id: 2,
+                date: '2024-01-20',
+                label: 'Client transfer',
+                amount: 400,
+              },
+            ],
+            balances: [
+              { date: '2024-01-01', balance: 1000 },
+              { date: '2024-02-01', balance: 1500 },
+            ],
+          })
+          .expect(422)
+          .expect((res) => {
+            expect((res.body as ValidationFailureResponse).message).toBe(
+              'Validation failed',
+            );
+            expect(
+              (res.body as ValidationFailureResponse).reasons[0]
+                .discrepancyType,
+            ).toBe('EXCESS');
+            const issues = (res.body as ValidationFailureResponse).reasons[0]
+              .issues;
+            expect(
+              issues.some(
+                (i: ValidationIssue) =>
+                  i.code === DiscrepancyErrorCode.DUPLICATE_LABEL_DETECTED,
+              ),
+            ).toBe(true);
+          });
+      });
+
+      it('should detect duplicate labels on shortage', () => {
+        return request(app.getHttpServer())
+          .post('/movements/validation')
+          .send({
+            movements: [
+              {
+                id: 1,
+                date: '2024-01-15',
+                label: 'Client transfer',
+                amount: 100,
+              },
+              {
+                id: 2,
+                date: '2024-01-20',
+                label: 'Client transfer',
+                amount: 100,
+              },
+            ],
+            balances: [
+              { date: '2024-01-01', balance: 1000 },
+              { date: '2024-02-01', balance: 1500 },
+            ],
+          })
+          .expect(422)
+          .expect((res) => {
+            expect((res.body as ValidationFailureResponse).message).toBe(
+              'Validation failed',
+            );
+            expect(
+              (res.body as ValidationFailureResponse).reasons[0]
+                .discrepancyType,
+            ).toBe('SHORTAGE');
+            const issues = (res.body as ValidationFailureResponse).reasons[0]
+              .issues;
+            expect(
+              issues.some(
+                (i: ValidationIssue) =>
+                  i.code === DiscrepancyErrorCode.DUPLICATE_LABEL_DETECTED,
+              ),
+            ).toBe(true);
+          });
+      });
+
+      it('should detect multiple groups of duplicate amounts', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
@@ -905,16 +993,14 @@ describe('MovementsController (e2e)', () => {
       });
     });
 
-    // ==================== MULTI-PÉRIODES (422) ====================
-
-    describe('Multi-périodes (422)', () => {
-      it('Cas 17: Plusieurs périodes - une valide, une invalide', () => {
+    describe('Multi-period validation', () => {
+      it('should return only invalid periods', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-01-15', label: 'Vente', amount: 500 },
-              { id: 2, date: '2024-02-15', label: 'Vente', amount: 200 },
+              { id: 1, date: '2024-01-15', label: 'Sale', amount: 500 },
+              { id: 2, date: '2024-02-15', label: 'Sale', amount: 200 },
             ],
             balances: [
               { date: '2024-01-01', balance: 1000 },
@@ -937,13 +1023,13 @@ describe('MovementsController (e2e)', () => {
           });
       });
 
-      it('Cas 18: Plusieurs périodes - toutes invalides', () => {
+      it('should return all invalid periods', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
             movements: [
-              { id: 1, date: '2024-01-15', label: 'Vente', amount: 600 },
-              { id: 2, date: '2024-02-15', label: 'Vente', amount: 100 },
+              { id: 1, date: '2024-01-15', label: 'Sale', amount: 600 },
+              { id: 2, date: '2024-02-15', label: 'Sale', amount: 100 },
             ],
             balances: [
               { date: '2024-01-01', balance: 1000 },
@@ -971,10 +1057,8 @@ describe('MovementsController (e2e)', () => {
       });
     });
 
-    // ==================== CAS 23 MODIFIÉ (nouvelle logique) ====================
-
-    describe('Bornes de période (nouvelle logique)', () => {
-      it('Cas 23: Mouvement sur la date du checkpoint de début (inclus dans la période)', () => {
+    describe('Period boundaries', () => {
+      it('should include movement on start checkpoint date in the period', () => {
         return request(app.getHttpServer())
           .post('/movements/validation')
           .send({
@@ -982,10 +1066,10 @@ describe('MovementsController (e2e)', () => {
               {
                 id: 1,
                 date: '2024-01-01',
-                label: 'Sur checkpoint',
+                label: 'On checkpoint',
                 amount: 100,
               },
-              { id: 2, date: '2024-01-15', label: 'Dans période', amount: 500 },
+              { id: 2, date: '2024-01-15', label: 'In period', amount: 500 },
             ],
             balances: [
               { date: '2024-01-01', balance: 1000 },
